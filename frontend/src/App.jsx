@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
 import { aggregatePlayerScorecard, mergeDeliveryHistory } from './scoreAggregation.js'
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:4000'
-const WS = import.meta.env.VITE_WS_URL || 'ws://localhost:4000'
+const API = import.meta.env.VITE_API_URL || (import.meta.env.PROD ? window.location.origin : 'http://localhost:4000')
+
+const WS = import.meta.env.VITE_WS_URL || (import.meta.env.PROD ? window.location.origin.replace(/^http/, 'ws') : 'ws://localhost:4000')
 
 function formatOvers(legalBalls) {
   const balls = Number(legalBalls) || 0
