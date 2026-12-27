@@ -232,7 +232,7 @@ async function ensureMatch(matchId) {
   }
 }
 
-async function deliverBall(matchId, generated = null) {
+async function deliverBall(matchId, generated = null, minIntervalMs = 0) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
@@ -243,6 +243,19 @@ async function deliverBall(matchId, generated = null) {
     );
     if (!stateResult.rows[0]) throw new Error('Simulator state missing');
     const state = stateResult.rows[0];
+    // Vercel request-driven ticks: serialize callers and allow at most one
+    // generated delivery per interval across all function instances.
+    if (minIntervalMs > 0) {
+      const latest = await client.query(
+        'SELECT created_at FROM balls WHERE match_id=$1 ORDER BY seq DESC LIMIT 1',
+        [matchId]
+      );
+      const lastAt = latest.rows[0]?.created_at ? new Date(latest.rows[0].created_at).getTime() : 0;
+      if (lastAt && Date.now() - lastAt < minIntervalMs) {
+        await client.query('COMMIT');
+        return null;
+      }
+    }
     const seq = Number(state.next_seq);
     const inningsNumber = Number(state.next_innings);
     const cycleId = state.cycle_id ? Number(state.cycle_id) : null;

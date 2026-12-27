@@ -642,13 +642,45 @@ function LeaderboardPanel({ leaderboard, auth, onViewAll }) {
         socket.onerror = () => socket.close()
       }
       connect()
+      // Vercel serverless functions cannot keep the local simulator interval
+      // alive. Active match viewers request a tick; PostgreSQL serializes and
+      // rate-limits generation globally. Poll persisted balls as WS instances
+      // may differ between HTTP and WebSocket requests.
+      let polling = false
+      const advanceAndSync = async () => {
+        if (polling || document.visibilityState === 'hidden') return
+        polling = true
+        try {
+          await request('/api/matches/demo/tick', { method: 'POST' })
+          const history = await request(`/api/matches/demo/balls?since=${lastSeq}`)
+          for (const ball of history.balls || []) {
+            const seqNum = Number(ball.seq)
+            if (seqNum <= lastSeq) continue
+            lastSeq = seqNum
+            lastLiveSeqRef.current = Math.max(lastLiveSeqRef.current, seqNum)
+            if (ball.cycle_id !== undefined && activeCycleIdRef.current !== null
+              && Number(ball.cycle_id) !== activeCycleIdRef.current) continue
+            setFullHistory((current) => mergeDeliveryHistory(current, [ball]))
+            setBalls((current) => current.some((item) => Number(item.seq) === seqNum)
+              ? current : [...current, ball].sort((a, b) => Number(a.seq) - Number(b.seq)).slice(-40))
+          }
+          if ((history.balls || []).length) loadMatch(true)
+        } catch (error) {
+          console.warn('Live score sync failed:', error.message)
+        } finally {
+          polling = false
+        }
+      }
+      const tickTimer = window.setInterval(advanceAndSync, 3000)
+      advanceAndSync()
       const keepAlive = window.setInterval(() => socket?.readyState === 1 && socket.send(JSON.stringify({ type: 'ping' })), 25000)
       return () => {
         window.clearTimeout(timeout)
+        window.clearInterval(tickTimer)
         window.clearInterval(keepAlive)
         socket?.close()
       }
-    }, [view, loadMatch])
+    }, [view, loadMatch, request])
 
     const submitAuth = async (mode) => {
       setError('')

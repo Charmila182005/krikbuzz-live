@@ -111,6 +111,26 @@ module.exports = function createMatchRoutes(broadcast) {
     }
   });
 
+  // A viewer request advances the demo match on Vercel, where persistent
+  // background timers are not available. The transaction enforces a global
+  // 2.8-second minimum between balls, even with multiple viewers/instances.
+  router.post('/:id/tick', async (req, res) => {
+    if (req.params.id !== 'demo') return res.status(404).json({ error: 'Match not found' });
+    try {
+      await ensureMatch('demo');
+      const state = await pool.query('SELECT running FROM simulator_state WHERE match_id=$1', ['demo']);
+      if (state.rows[0]?.running !== true) return res.json({ advanced: false, reason: 'paused' });
+      const ball = await deliverBall('demo', null, 2800);
+      if (ball && typeof broadcast === 'object' && typeof broadcast.broadcast === 'function') {
+        broadcast.broadcast('demo', ball);
+      }
+      return res.json({ advanced: Boolean(ball), ball: ball || null });
+    } catch (error) {
+      console.error('Demo tick failed:', error.message);
+      return res.status(503).json({ error: 'Unable to advance demo match' });
+    }
+  });
+
   router.post('/:id/simulate', authenticate, requireRole('admin'), async (req, res) => {
     try {
       await ensureMatch(req.params.id);
