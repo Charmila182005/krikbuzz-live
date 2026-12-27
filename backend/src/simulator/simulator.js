@@ -95,4 +95,4 @@ async function generateAndSaveInningsSummary(matchId, ball, dbPool = pool) {
   }
 }
 
-module.exports = { startSimulator, canStartSimulator, resetSimulatorLifecycleForTests, generateAndSaveInningsSummary };
+module.exports = { startSimulator, canStartSimulator, resetSimulatorLifecycleForTests, generateAndSaveInningsSummary, generateCommentary };

@@ -7,6 +7,7 @@ const { moderateChat, generateAskAnswer } = require('../ai/provider');
 const { formatOvers, runRate } = require('../utils/score');
 const { rankLeaderboard } = require('../utils/predictions');
 const { scoreCompletedOver } = require('../services/predictionService');
+const { generateCommentary } = require('../simulator/simulator');
 
 module.exports = function createMatchRoutes(broadcast) {
   const router = express.Router();
@@ -124,6 +125,7 @@ module.exports = function createMatchRoutes(broadcast) {
       if (ball && typeof broadcast === 'object' && typeof broadcast.broadcast === 'function') {
         broadcast.broadcast('demo', ball);
       }
+      if (ball) await generateCommentary(ball, broadcast);
       return res.json({ advanced: Boolean(ball), ball: ball || null });
     } catch (error) {
       console.error('Demo tick failed:', error.message);
