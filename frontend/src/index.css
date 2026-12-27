@@ -1,0 +1,4 @@
+* { box-sizing:border-box; }
+html,body,#root { margin:0; min-width:320px; min-height:100%; font-family:Inter,Segoe UI,Arial,sans-serif; }
+button,input,select { font:inherit; }
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible { outline:3px solid rgba(255, 135, 61, 0.55); outline-offset:2px; }

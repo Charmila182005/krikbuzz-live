@@ -1,0 +1,22 @@
+# Local environment and secret files
+.env
+.env.*
+*.local
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+
+# Runtime and dependency files
+node_modules/
+dist/
+coverage/
+*.log
+npm-debug.log*
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

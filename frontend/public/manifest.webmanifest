@@ -1,0 +1,16 @@
+{
+  "name": "Krikbuzz Live",
+  "short_name": "Krikbuzz",
+  "description": "Real-time cricket live-score and fan-engagement platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060f1a",
+  "theme_color": "#07111d",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
